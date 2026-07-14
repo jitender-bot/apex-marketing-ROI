@@ -1,0 +1,17 @@
+{
+  "name": "apex-marketing-roi-dashboard",
+  "version": "1.0.0",
+  "description": "Apex Marketing ROI Analytics Dashboard web app.",
+  "scripts": {
+    "dev": "npx http-server -p 3000"
+  },
+  "keywords": [
+    "marketing",
+    "roi",
+    "dashboard",
+    "sql",
+    "analytics"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketing ROI Analytics Dashboard - Apex Analytics</title>
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Lucide Icons CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.css">
+  
+  <!-- ApexCharts CDN for Premium Interactive Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  
+  <!-- jsPDF CDN for PDF exports -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <!-- html2canvas CDN (needed by jsPDF for dashboard snapshotting) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+  
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation & Filters -->
+    <aside class="sidebar">
+      <div class="brand-section">
+        <div class="brand-logo">AP</div>
+        <div class="brand-name">Apex Marketing ROI</div>
+      </div>
+      
+      <nav class="nav-section">
+        <a class="nav-link active" data-tab="overview">
+          <i class="lucide-layout-dashboard"></i>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" data-tab="campaigns">
+          <i class="lucide-target"></i>
+          <span>Campaign Explorer</span>
+        </a>
+        <a class="nav-link" data-tab="channels">
+          <i class="lucide-network"></i>
+          <span>Channel Analytics</span>
+        </a>
+        <a class="nav-link" data-tab="insights">
+          <i class="lucide-sparkles"></i>
+          <span>Insights & AI Analyst</span>
+        </a>
+      </nav>
+      
+      <!-- Interactive Filter Panel -->
+      <div class="filter-panel">
+        <div class="filter-title">Interactive Filters</div>
+        
+        <!-- Filter: Channel -->
+        <div class="filter-group">
+          <label class="filter-label" for="channel-filter">Marketing Channel</label>
+          <select id="channel-filter" class="filter-control">
+            <option value="all">All Channels</option>
+            <option value="Search">Search</option>
+            <option value="Social Media">Social Media</option>
+            <option value="Email">Email</option>
+            <option value="Affiliate">Affiliate</option>
+            <option value="Referral">Referral</option>
+            <option value="Display">Display</option>
+          </select>
+        </div>
+        
+        <!-- Filter: Start Date -->
+        <div class="filter-group">
+          <label class="filter-label" for="start-date-filter">Start Date</label>
+          <input type="date" id="start-date-filter" class="filter-control" min="2025-01-01" max="2026-06-30" value="2025-01-01">
+        </div>
+        
+        <!-- Filter: End Date -->
+        <div class="filter-group">
+          <label class="filter-label" for="end-date-filter">End Date</label>
+          <input type="date" id="end-date-filter" class="filter-control" min="2025-01-01" max="2026-06-30" value="2026-06-30">
+        </div>
+
+        <!-- Filter: Campaign Query -->
+        <div class="filter-group">
+          <label class="filter-label" for="search-filter">Search Campaign ID</label>
+          <input type="text" id="search-filter" class="filter-control" placeholder="e.g. CAMP-1057">
+        </div>
+        
+        <button id="reset-filters" class="reset-filters-btn">
+          <i class="lucide-rotate-ccw"></i>
+          <span>Reset Filters</span>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Main Content Workspace -->
+    <main class="main-content" id="capture-area">
+      
+      <!-- Top Header & Actions -->
+      <header class="header-section">
+        <div class="header-title-container">
+          <h1 id="page-title">Executive ROI Analytics</h1>
+          <p id="page-subtitle">Real-time financial performance and channel investment metrics.</p>
+        </div>
+        <div class="action-buttons">
+          <button id="export-csv" class="btn btn-secondary">
+            <i class="lucide-download"></i>
+            <span>Export CSV</span>
+          </button>
+          <button id="export-pdf" class="btn btn-primary">
+            <i class="lucide-file-text"></i>
+            <span>PDF Brief</span>
+          </button>
+        </div>
+      </header>
+      
+      <!-- KPI Metric Cards Grid -->
+      <section class="kpi-grid">
+        <!-- Spend Card -->
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Total Investment</span>
+            <div class="kpi-icon-container kpi-icon-spend">
+              <i class="lucide-wallet"></i>
+            </div>
+          </div>
+          <div class="kpi-value" id="kpi-spend">$0</div>
+          <div class="kpi-meta">
+            <button class="sql-trigger" data-query="1" title="Show SQL query for calculating ROI variables">SQL</button>
+            <span class="kpi-trend-up"><i class="lucide-trending-up"></i> Total Marketing Outflow</span>
+          </div>
+        </div>
+        
+        <!-- Revenue Card -->
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Gross Revenue</span>
+            <div class="kpi-icon-container kpi-icon-revenue">
+              <i class="lucide-banknote"></i>
+            </div>
+          </div>
+          <div class="kpi-value" id="kpi-revenue">$0</div>
+          <div class="kpi-meta">
+            <button class="sql-trigger" data-query="1" title="Show SQL query">SQL</button>
+            <span class="kpi-trend-up"><i class="lucide-trending-up"></i> Return Inflow</span>
+          </div>
+        </div>
+        
+        <!-- ROI Card -->
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Overall Portfolio ROI</span>
+            <div class="kpi-icon-container kpi-icon-roi">
+              <i class="lucide-percent"></i>
+            </div>
+          </div>
+          <div class="kpi-value" id="kpi-roi">0%</div>
+          <div class="kpi-meta">
+            <button class="sql-trigger" data-query="1" title="Show SQL query">SQL</button>
+            <span id="kpi-roi-trend" class="kpi-trend-up"><i class="lucide-trending-up"></i> Profitable</span>
+          </div>
+        </div>
+        
+        <!-- Conversion Rate Card -->
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Avg Conversion Rate</span>
+            <div class="kpi-icon-container kpi-icon-cr">
+              <i class="lucide-users"></i>
+            </div>
+          </div>
+          <div class="kpi-value" id="kpi-cr">0%</div>
+          <div class="kpi-meta">
+            <button class="sql-trigger" data-query="6" title="Show SQL query">SQL</button>
+            <span class="kpi-trend-up"><i class="lucide-trending-up"></i> Clicks to Conversions</span>
+          </div>
+        </div>
+      </section>
+      
+      <!-- ============================================== -->
+      <!-- SECTION 1: OVERVIEW TAB                        -->
+      <!-- ============================================== -->
+      <div id="section-overview" class="dashboard-section active">
+        <!-- Spend vs Revenue Monthly Trend -->
+        <div class="charts-grid">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-activity"></i>
+                <span>Monthly Investment vs Revenue Trend</span>
+              </div>
+              <button class="sql-trigger" data-query="5">Show SQL Query 5</button>
+            </div>
+            <div id="monthly-trend-chart" style="min-height: 350px;"></div>
+          </div>
+          
+          <!-- Channel Revenue Share -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-pie-chart"></i>
+                <span>Revenue Share by Channel</span>
+              </div>
+              <button class="sql-trigger" data-query="10">Show SQL Query 10</button>
+            </div>
+            <div id="channel-contribution-chart" style="min-height: 350px; display: flex; align-items: center; justify-content: center;"></div>
+          </div>
+        </div>
+        
+        <!-- Top Performing Campaigns -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i class="lucide-crown"></i>
+              <span>Top 5 Highest ROI Campaigns</span>
+            </div>
+            <button class="sql-trigger" data-query="3">Show SQL Query 3</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="top-campaigns-table">
+              <thead>
+                <tr>
+                  <th>Campaign ID</th>
+                  <th>Channel</th>
+                  <th>Spend</th>
+                  <th>Revenue</th>
+                  <th>ROI %</th>
+                  <th>Performance Rank</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Populated via Javascript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- ============================================== -->
+      <!-- SECTION 2: CAMPAIGN EXPLORER TAB               -->
+      <!-- ============================================== -->
+      <div id="section-campaigns" class="dashboard-section">
+        
+        <!-- Main Campaign Table -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i class="lucide-table"></i>
+              <span>Active Campaign Explorer</span>
+            </div>
+            <button class="sql-trigger" data-query="2">Show SQL Query 2</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="campaigns-explorer-table">
+              <thead>
+                <tr>
+                  <th data-sort="Campaign_ID">Campaign ID <i class="lucide-chevrons-up-down"></i></th>
+                  <th data-sort="Channel">Channel <i class="lucide-chevrons-up-down"></i></th>
+                  <th data-sort="Spend">Spend <i class="lucide-chevrons-up-down"></i></th>
+                  <th data-sort="Revenue">Revenue <i class="lucide-chevrons-up-down"></i></th>
+                  <th data-sort="ROI">ROI % <i class="lucide-chevrons-up-down"></i></th>
+                  <th data-sort="CR">Conversion Rate <i class="lucide-chevrons-up-down"></i></th>
+                </tr>
+              </thead>
+              <tbody id="explorer-tbody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <!-- Additional Campaign Insights (Rankings & Durations) -->
+        <div class="charts-grid-equal">
+          <!-- 10 Longest running campaigns -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-calendar-days"></i>
+                <span>Top 10 Longest Running Campaigns</span>
+              </div>
+              <button class="sql-trigger" data-query="7">Show SQL Query 7</button>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table" id="longest-campaigns-table">
+                <thead>
+                  <tr>
+                    <th>Campaign ID</th>
+                    <th>Channel</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Duration (Days)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via Javascript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Ranked Campaigns within Channel -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-arrow-up-10"></i>
+                <span>Campaign Rankings within Channel (ROI)</span>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <select id="channel-ranking-selector" class="filter-control" style="width: 140px; padding: 4px 8px; font-size: 0.8rem; height: 30px;">
+                  <option value="Search">Search</option>
+                  <option value="Social Media">Social Media</option>
+                  <option value="Email" selected>Email</option>
+                  <option value="Affiliate">Affiliate</option>
+                  <option value="Referral">Referral</option>
+                  <option value="Display">Display</option>
+                </select>
+                <button class="sql-trigger" data-query="15">Show SQL Query 15</button>
+              </div>
+            </div>
+            <div class="table-wrapper" style="max-height: 380px; overflow-y: auto;">
+              <table class="data-table" id="channel-roi-rankings-table">
+                <thead>
+                  <tr>
+                    <th>Campaign ID</th>
+                    <th>ROI %</th>
+                    <th>Channel Rank (ASC)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via Javascript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- ============================================== -->
+      <!-- SECTION 3: CHANNEL ANALYTICS TAB               -->
+      <!-- ============================================== -->
+      <div id="section-channels" class="dashboard-section">
+        
+        <!-- Channels comparison cards/charts -->
+        <div class="charts-grid-equal">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-mouse-pointer-click"></i>
+                <span>Average Click-Through Rate (CTR) by Channel</span>
+              </div>
+              <button class="sql-trigger" data-query="4">Show SQL Query 4</button>
+            </div>
+            <div id="channel-ctr-chart" style="min-height: 300px;"></div>
+          </div>
+          
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-shuffle"></i>
+                <span>Conversion Rate Rank per Channel</span>
+              </div>
+              <button class="sql-trigger" data-query="6">Show SQL Query 6</button>
+            </div>
+            <div id="channel-conversion-chart" style="min-height: 300px;"></div>
+          </div>
+        </div>
+        
+        <!-- Channel Performance Table -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i class="lucide-bar-chart-3"></i>
+              <span>Channel ROI & Conversion Performance Metrics</span>
+            </div>
+            <button class="sql-trigger" data-query="14">Show SQL Query 14</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="channel-summary-table">
+              <thead>
+                <tr>
+                  <th>Channel</th>
+                  <th>Revenue Contribution</th>
+                  <th>Revenue Share %</th>
+                  <th>Avg CTR</th>
+                  <th>Conversion Rate</th>
+                  <th>Avg Campaign Duration (Days)</th>
+                  <th>Duration Rank</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div class="charts-grid-equal">
+          <!-- Top 3 Channels per Month -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-calendar-range"></i>
+                <span>Top 3 Channels by ROI per Month</span>
+              </div>
+              <button class="sql-trigger" data-query="12">Show SQL Query 12</button>
+            </div>
+            <div class="table-wrapper" style="max-height: 350px; overflow-y: auto;">
+              <table class="data-table" id="channel-monthly-roi-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Channel</th>
+                    <th>Estimated ROI</th>
+                    <th>Month Rank</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Best campaign per channel -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-medal"></i>
+                <span>Best Performing Campaign per Channel (ROI)</span>
+              </div>
+              <button class="sql-trigger" data-query="11">Show SQL Query 11</button>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table" id="channel-best-campaigns-table">
+                <thead>
+                  <tr>
+                    <th>Channel</th>
+                    <th>Top Campaign ID</th>
+                    <th>Spend</th>
+                    <th>Revenue</th>
+                    <th>ROI %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- ============================================== -->
+      <!-- SECTION 4: INSIGHTS & AI ANALYST TAB           -->
+      <!-- ============================================== -->
+      <div id="section-insights" class="dashboard-section">
+        
+        <!-- Gradient GenAI Executive Summary Card -->
+        <div class="ai-summary-card">
+          <div class="ai-header">
+            <div class="ai-title">
+              <i class="lucide-bot"></i>
+              <span>GenAI Executive Briefing</span>
+            </div>
+            <div class="ai-badge">Automated Insight</div>
+          </div>
+          <div class="ai-text" id="ai-narrative-summary">
+            Analyzing metrics...
+          </div>
+        </div>
+        
+        <!-- Key findings & recommendations layout -->
+        <div class="insights-grid">
+          <!-- Alert findings -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-clipboard-list"></i>
+                <span>Key Insights & Diagnostic Alerts</span>
+              </div>
+            </div>
+            <div id="ai-findings-container">
+              <!-- Dynamically populated finding cards -->
+            </div>
+          </div>
+          
+          <!-- AI Recommendations List -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-trending-up"></i>
+                <span>Strategic Capital Allocations</span>
+              </div>
+            </div>
+            <div class="rec-list" id="ai-recommendations-container">
+              <!-- Dynamically populated bullet recommendations -->
+            </div>
+          </div>
+        </div>
+        
+        <!-- Inefficient / Loss-making / Anomalies List -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <i class="lucide-alert-triangle"></i>
+              <span>Loss-Making Portfolio Segments (Spend > Revenue)</span>
+            </div>
+            <button class="sql-trigger" data-query="8">Show SQL Query 8</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="loss-making-table">
+              <thead>
+                <tr>
+                  <th>Campaign ID</th>
+                  <th>Channel</th>
+                  <th>Capital Outlay (Spend)</th>
+                  <th>Realized Revenue</th>
+                  <th>Total Capital Loss</th>
+                  <th>ROI %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Populated via Javascript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div class="charts-grid-equal">
+          <!-- Top 10% Revenue but Bottom 10% CR Anomalies -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-fingerprint"></i>
+                <span>Leaky Conversion Anomalies</span>
+              </div>
+              <button class="sql-trigger" data-query="13">Show SQL Query 13</button>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: -12px;">
+              Campaigns ranked in the top 10% of revenue contribution but falling into the bottom 10% of Click-to-Conversion Rates. Indicates strong buyer volume but high conversion friction.
+            </p>
+            <div class="table-wrapper">
+              <table class="data-table" id="anomaly-campaigns-table">
+                <thead>
+                  <tr>
+                    <th>Campaign ID</th>
+                    <th>Channel</th>
+                    <th>Revenue</th>
+                    <th>Conversion Rate</th>
+                    <th>ROI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- Inefficient spend-to-revenue ratio -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="panel-title">
+                <i class="lucide-scale"></i>
+                <span>Spend per $1.00 of Revenue (Ratio &ge; 1.0)</span>
+              </div>
+              <button class="sql-trigger" data-query="16">Show SQL Query 16</button>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: -12px;">
+              Efficiency ratios listing the least efficient campaigns where the capital spend per dollar of revenue returned is equal to or greater than $1.00.
+            </p>
+            <div class="table-wrapper">
+              <table class="data-table" id="efficiency-ratio-table">
+                <thead>
+                  <tr>
+                    <th>Campaign ID</th>
+                    <th>Channel</th>
+                    <th>Spend</th>
+                    <th>Revenue</th>
+                    <th>Spend-to-Revenue Efficiency Ratio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+    </main>
+  </div>
+  
+  <!-- SQL Query Inspector Modal Dialog -->
+  <div class="modal" id="sql-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="lucide-terminal"></i>
+          <span id="modal-query-title">SQL Query Definition</span>
+        </div>
+        <button class="modal-close-btn" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description" id="modal-query-desc">
+          Underlying SQL query used to execute this analytics widget on SQL Server databases.
+        </p>
+        <div class="sql-code-container">
+          <button class="sql-copy-btn" id="sql-copy-btn">Copy SQL</button>
+          <pre><code id="modal-sql-code">-- SQL code here</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Main Bundle -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
